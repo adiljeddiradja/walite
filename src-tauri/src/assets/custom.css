@@ -1,0 +1,556 @@
+/* WaLite — Dark Minimalist, Granular Privacy Blur & Lock Screen */
+
+:root,
+body.dark {
+  color-scheme: dark;
+  --app-background: #0b0d10 !important;
+  --app-background-deeper: #07090b !important;
+  --background-default: #0b0d10 !important;
+  --background-default-hover: #141820 !important;
+  --background-default-active: #1a202a !important;
+  --panel-background: #0b0d10 !important;
+  --panel-background-deeper: #090b0e !important;
+  --panel-background-colored: #0f1318 !important;
+  --panel-header-background: #111418 !important;
+  --conversation-panel-background: #0b0d10 !important;
+  --compose-panel-background: #111418 !important;
+  --rich-text-panel-background: #111418 !important;
+  --search-container-background: #0b0d10 !important;
+  --search-input-container-background: #111418 !important;
+  --intro-background: #0b0d10 !important;
+  --startup-background: #0b0d10 !important;
+  --incoming-background: #161b22 !important;
+  --incoming-background-deeper: #11151b !important;
+  --outgoing-background: #0d3b2e !important;
+  --outgoing-background-deeper: #092c22 !important;
+  --border-list: rgba(255, 255, 255, 0.06) !important;
+  --border-stronger: rgba(255, 255, 255, 0.1) !important;
+  --primary-strong: #f0f3f6 !important;
+  --secondary: #9aa4b2 !important;
+}
+
+html,
+body,
+#app {
+  background-color: #0b0d10 !important;
+}
+
+/* Full-bleed layout on wide screens */
+#app > div > div {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  top: 0 !important;
+}
+
+/* Minimalist thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Hide promotional "Get WhatsApp for Windows" / download banners safely */
+[data-testid="download-app-banner"],
+[data-walite-promo="true"],
+a[href*="whatsapp.com/download"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Granular Privacy Blur (Hover-to-Reveal, controlled via body classes)
+   ========================================================================== */
+
+/* 1. Users / Group names */
+body.walite-privacy-on.blur-names #pane-side [data-testid="cell-frame-title"],
+body.walite-privacy-on.blur-names #pane-side [role="listitem"] span[title],
+body.walite-privacy-on.blur-names #pane-side [role="row"] span[title],
+body.walite-privacy-on.blur-names #main header [data-testid="conversation-info-header-chat-title"],
+body.walite-privacy-on.blur-names #main header span[dir="auto"],
+body.walite-privacy-on.blur-names #main [data-testid="author"] {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-names #pane-side [data-testid="cell-frame-title"]:hover,
+body.walite-privacy-on.blur-names #pane-side [role="listitem"] span[title]:hover,
+body.walite-privacy-on.blur-names #pane-side [role="row"] span[title]:hover,
+body.walite-privacy-on.blur-names #main header [data-testid="conversation-info-header-chat-title"]:hover,
+body.walite-privacy-on.blur-names #main header span[dir="auto"]:hover,
+body.walite-privacy-on.blur-names #main [data-testid="author"]:hover {
+  filter: none !important;
+}
+
+/* 2. Profile pictures */
+body.walite-privacy-on.blur-pfp #pane-side img,
+body.walite-privacy-on.blur-pfp #pane-side [data-testid="default-user"],
+body.walite-privacy-on.blur-pfp #pane-side [data-testid="default-group"],
+body.walite-privacy-on.blur-pfp #main header img,
+body.walite-privacy-on.blur-pfp #main header [data-testid="default-user"],
+body.walite-privacy-on.blur-pfp #main header [data-testid="default-group"] {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-pfp #pane-side img:hover,
+body.walite-privacy-on.blur-pfp #pane-side [data-testid="default-user"]:hover,
+body.walite-privacy-on.blur-pfp #pane-side [data-testid="default-group"]:hover,
+body.walite-privacy-on.blur-pfp #main header img:hover,
+body.walite-privacy-on.blur-pfp #main header [data-testid="default-user"]:hover,
+body.walite-privacy-on.blur-pfp #main header [data-testid="default-group"]:hover {
+  filter: none !important;
+}
+
+/* 3. Last messages preview */
+body.walite-privacy-on.blur-preview #pane-side [data-testid="cell-frame-secondary"],
+body.walite-privacy-on.blur-preview #pane-side [data-testid="last-msg-status"],
+body.walite-privacy-on.blur-preview #pane-side [role="listitem"] [role="gridcell"] > div:nth-child(2),
+body.walite-privacy-on.blur-preview #pane-side [role="row"] [role="gridcell"] > div:nth-child(2) {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-preview #pane-side [data-testid="cell-frame-secondary"]:hover,
+body.walite-privacy-on.blur-preview #pane-side [data-testid="last-msg-status"]:hover,
+body.walite-privacy-on.blur-preview #pane-side [role="listitem"] [role="gridcell"] > div:nth-child(2):hover,
+body.walite-privacy-on.blur-preview #pane-side [role="row"] [role="gridcell"] > div:nth-child(2):hover {
+  filter: none !important;
+}
+
+/* 4. All messages in chat */
+body.walite-privacy-on.blur-messages #main [data-testid="msg-container"],
+body.walite-privacy-on.blur-messages #main .message-in,
+body.walite-privacy-on.blur-messages #main .message-out {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-messages #main [data-testid="msg-container"]:hover,
+body.walite-privacy-on.blur-messages #main .message-in:hover,
+body.walite-privacy-on.blur-messages #main .message-out:hover {
+  filter: none !important;
+}
+
+/* 5. Media preview (images, videos, stickers, canvas previews) */
+body.walite-privacy-on.blur-media #main img:not(header img),
+body.walite-privacy-on.blur-media #main video,
+body.walite-privacy-on.blur-media #main canvas,
+body.walite-privacy-on.blur-media #main [data-testid="image-thumb"],
+body.walite-privacy-on.blur-media #main [data-testid="media-url-provider"],
+body.walite-privacy-on.blur-media #main [data-testid="sticker"] {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-media #main img:not(header img):hover,
+body.walite-privacy-on.blur-media #main video:hover,
+body.walite-privacy-on.blur-media #main canvas:hover,
+body.walite-privacy-on.blur-media #main [data-testid="image-thumb"]:hover,
+body.walite-privacy-on.blur-media #main [data-testid="media-url-provider"]:hover,
+body.walite-privacy-on.blur-media #main [data-testid="sticker"]:hover {
+  filter: none !important;
+}
+
+/* 6. Text input */
+body.walite-privacy-on.blur-input #main footer [contenteditable="true"],
+body.walite-privacy-on.blur-input #main footer [role="textbox"],
+body.walite-privacy-on.blur-input #main [data-testid="conversation-compose-box-input"] {
+  filter: blur(6px) !important;
+  transition: filter 0.15s ease !important;
+}
+
+body.walite-privacy-on.blur-input #main footer [contenteditable="true"]:hover,
+body.walite-privacy-on.blur-input #main footer [role="textbox"]:hover,
+body.walite-privacy-on.blur-input #main [data-testid="conversation-compose-box-input"]:hover {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   Left Navigation Rail Dock (Shield + Mute) & Dark Minimalist Privacy Panel
+   ========================================================================== */
+
+#walite-rail-dock {
+  position: fixed;
+  left: 13px;
+  bottom: 112px;
+  z-index: 999990;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-rail-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #111418;
+  border: 1px solid #262b33;
+  color: #9aa4b2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.wl-rail-btn:hover {
+  background: #1a2028;
+  border-color: #363e4a;
+  color: #e9edef;
+}
+
+#walite-shield-btn.active {
+  border-color: #00a884;
+  color: #00a884;
+  background: rgba(0, 168, 132, 0.14);
+}
+
+#walite-mute-btn.muted {
+  border-color: #f87171;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+#walite-privacy-panel {
+  position: fixed;
+  left: 68px;
+  bottom: 20px;
+  z-index: 999991;
+  width: 300px;
+  background: #111418;
+  border: 1px solid #262b33;
+  border-radius: 12px;
+  padding: 14px;
+  color: #e9edef;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  display: none;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+#walite-privacy-panel.open {
+  display: block;
+}
+
+#walite-privacy-panel * {
+  box-sizing: border-box;
+}
+
+.wl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.wl-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #f0f3f6;
+}
+
+.wl-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #1b2028;
+  color: #8b949e;
+  border: 1px solid #262b33;
+}
+
+.wl-badge.on {
+  background: rgba(0, 168, 132, 0.16);
+  color: #25d366;
+  border-color: rgba(0, 168, 132, 0.4);
+}
+
+.wl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  gap: 10px;
+}
+
+.wl-row.master {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: #161b22;
+  border: 1px solid #262b33;
+  border-radius: 8px;
+}
+
+.wl-row.dimmed {
+  opacity: 0.5;
+}
+
+.wl-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d8dee6;
+  font-size: 12.5px;
+}
+
+.wl-kbd {
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #8b949e;
+  background: #0b0d10;
+  border: 1px solid #262b33;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.wl-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.wl-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.wl-slider {
+  position: absolute;
+  inset: 0;
+  background: #262b33;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.wl-slider::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  left: 3px;
+  top: 3px;
+  background: #d8dee6;
+  border-radius: 50%;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.wl-switch input:checked + .wl-slider {
+  background: #00a884;
+}
+
+.wl-switch input:checked + .wl-slider::before {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+
+.wl-divider {
+  height: 1px;
+  background: #262b33;
+  margin: 10px 0;
+}
+
+.wl-autolock-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wl-num-input {
+  width: 48px;
+  height: 24px;
+  background: #0b0d10;
+  border: 1px solid #262b33;
+  border-radius: 6px;
+  color: #f0f3f6;
+  font-size: 12px;
+  text-align: center;
+  outline: none;
+  padding: 0 4px;
+}
+
+.wl-num-input:focus {
+  border-color: #00a884;
+}
+
+.wl-unit {
+  font-size: 11px;
+  color: #8b949e;
+}
+
+.wl-btn {
+  width: 100%;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #262b33;
+  background: #161b22;
+  color: #e9edef;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wl-btn:hover {
+  background: #1d232c;
+  border-color: #363e4a;
+}
+
+.wl-btn.primary {
+  background: #00a884;
+  border-color: #00a884;
+  color: #071410;
+  font-weight: 600;
+}
+
+.wl-btn.primary:hover {
+  background: #06be96;
+  border-color: #06be96;
+}
+
+.wl-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #8b949e;
+  height: 26px;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.wl-btn.ghost:hover {
+  color: #e9edef;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wl-pwd-form {
+  display: none;
+  margin-top: 8px;
+  padding: 10px;
+  background: #0b0d10;
+  border: 1px solid #262b33;
+  border-radius: 8px;
+}
+
+.wl-pwd-form.open {
+  display: block;
+}
+
+.wl-input {
+  width: 100%;
+  height: 32px;
+  background: #111418;
+  border: 1px solid #262b33;
+  border-radius: 7px;
+  color: #f0f3f6;
+  font-size: 12.5px;
+  padding: 0 10px;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+.wl-input:focus {
+  border-color: #00a884;
+}
+
+.wl-msg {
+  font-size: 11.5px;
+  min-height: 16px;
+  margin-top: 4px;
+  color: #f87171;
+}
+
+.wl-msg.ok {
+  color: #25d366;
+}
+
+/* ==========================================================================
+   Lock Screen Overlay
+   ========================================================================== */
+
+#walite-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: rgba(8, 10, 13, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+
+#walite-lock-overlay.locked {
+  display: flex;
+}
+
+.wl-lock-card {
+  width: 320px;
+  background: #111418;
+  border: 1px solid #262b33;
+  border-radius: 14px;
+  padding: 24px 22px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  color: #e9edef;
+}
+
+.wl-lock-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(0, 168, 132, 0.14);
+  border: 1px solid rgba(0, 168, 132, 0.35);
+  color: #00a884;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.wl-lock-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f0f3f6;
+  margin: 0 0 4px;
+}
+
+.wl-lock-sub {
+  font-size: 12.5px;
+  color: #8b949e;
+  margin: 0 0 16px;
+}
