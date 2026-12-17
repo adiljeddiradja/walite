@@ -134,15 +134,13 @@ body.walite-privacy-on.blur-preview #pane-side [role="row"] [role="gridcell"] > 
   filter: none !important;
 }
 
-/* 4. All messages in chat */
-body.walite-privacy-on.blur-messages #main [data-testid="msg-container"],
+/* 4. All messages in chat (target outer bubble only to avoid nested GPU blur layers) */
 body.walite-privacy-on.blur-messages #main .message-in,
 body.walite-privacy-on.blur-messages #main .message-out {
   filter: blur(6px) !important;
   transition: filter 0.15s ease !important;
 }
 
-body.walite-privacy-on.blur-messages #main [data-testid="msg-container"]:hover,
 body.walite-privacy-on.blur-messages #main .message-in:hover,
 body.walite-privacy-on.blur-messages #main .message-out:hover {
   filter: none !important;
@@ -151,20 +149,14 @@ body.walite-privacy-on.blur-messages #main .message-out:hover {
 /* 5. Media preview (images, videos, stickers, canvas previews) */
 body.walite-privacy-on.blur-media #main img:not(header img),
 body.walite-privacy-on.blur-media #main video,
-body.walite-privacy-on.blur-media #main canvas,
-body.walite-privacy-on.blur-media #main [data-testid="image-thumb"],
-body.walite-privacy-on.blur-media #main [data-testid="media-url-provider"],
-body.walite-privacy-on.blur-media #main [data-testid="sticker"] {
+body.walite-privacy-on.blur-media #main canvas {
   filter: blur(6px) !important;
   transition: filter 0.15s ease !important;
 }
 
 body.walite-privacy-on.blur-media #main img:not(header img):hover,
 body.walite-privacy-on.blur-media #main video:hover,
-body.walite-privacy-on.blur-media #main canvas:hover,
-body.walite-privacy-on.blur-media #main [data-testid="image-thumb"]:hover,
-body.walite-privacy-on.blur-media #main [data-testid="media-url-provider"]:hover,
-body.walite-privacy-on.blur-media #main [data-testid="sticker"]:hover {
+body.walite-privacy-on.blur-media #main canvas:hover {
   filter: none !important;
 }
 

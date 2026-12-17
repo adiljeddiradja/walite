@@ -1,35 +1,40 @@
-use std::collections::{HashSet, VecDeque};
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 static IS_HIDDEN: AtomicBool = AtomicBool::new(false);
 
-/// Collect all descendant PIDs (children, grandchildren, etc.) of `root_pid` using BFS.
-fn find_descendants(root_pid: u32, entries: &[(u32, u32)]) -> Vec<u32> {
-    let mut visited = HashSet::new();
-    visited.insert(root_pid);
-    let mut queue = VecDeque::new();
-    queue.push_back(root_pid);
-    let mut result = Vec::new();
-
-    while let Some(parent) = queue.pop_front() {
-        for &(pid, ppid) in entries {
-            if ppid == parent && visited.insert(pid) {
-                result.push(pid);
-                queue.push_back(pid);
-            }
+/// Recursively collect all descendant PIDs (children, grandchildren, etc.) of `parent_pid`.
+fn collect_descendants_recursive(
+    parent_pid: u32,
+    entries: &[(u32, u32)],
+    visited: &mut HashSet<u32>,
+    out: &mut Vec<u32>,
+) {
+    for &(pid, ppid) in entries {
+        if ppid == parent_pid && visited.insert(pid) {
+            out.push(pid);
+            collect_descendants_recursive(pid, entries, visited, out);
         }
     }
+}
 
-    result
+fn find_process_tree(root_pid: u32, entries: &[(u32, u32)]) -> Vec<u32> {
+    let mut visited = HashSet::new();
+    visited.insert(root_pid);
+    let mut descendants = Vec::new();
+    collect_descendants_recursive(root_pid, entries, &mut visited, &mut descendants);
+    descendants
 }
 
 /// Called right after hiding the main window to System Tray.
-/// Waits briefly so the hide transition stays smooth, then engages EcoQoS and trims RAM.
+/// Engages Efficiency Mode (EcoQoS) immediately, then trims RAM after a short delay
+/// so the hide transition remains smooth.
 pub fn on_window_hidden() {
     IS_HIDDEN.store(true, Ordering::SeqCst);
+    set_efficiency_mode(true);
     std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_millis(1500));
+        std::thread::sleep(Duration::from_millis(1200));
         if IS_HIDDEN.load(Ordering::SeqCst) {
             set_efficiency_mode(true);
             trim_memory_working_set();
@@ -45,7 +50,7 @@ pub fn on_window_shown() {
 
 #[cfg(target_os = "windows")]
 mod win {
-    use super::find_descendants;
+    use super::find_process_tree;
     use std::ffi::c_void;
     use std::mem::size_of;
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
@@ -55,10 +60,10 @@ mod win {
     use windows_sys::Win32::System::ProcessStatus::EmptyWorkingSet;
     use windows_sys::Win32::System::Threading::{
         GetCurrentProcess, OpenProcess, ProcessPowerThrottling, SetPriorityClass,
-        SetProcessInformation, BELOW_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
+        SetProcessInformation, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
         PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_INFORMATION, PROCESS_SET_INFORMATION,
-        PROCESS_SET_QUOTA,
+        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROCESS_SET_INFORMATION, PROCESS_SET_QUOTA,
     };
 
     struct HandleGuard(HANDLE);
@@ -74,7 +79,7 @@ mod win {
         }
     }
 
-    fn collect_descendant_pids(root_pid: u32) -> Vec<u32> {
+    fn snapshot_descendant_pids(root_pid: u32) -> Vec<u32> {
         // SAFETY: CreateToolhelp32Snapshot with TH32CS_SNAPPROCESS does not dereference pointers.
         let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
         if snapshot.is_null() || snapshot == INVALID_HANDLE_VALUE {
@@ -86,14 +91,33 @@ mod win {
         entry.dwSize = size_of::<PROCESSENTRY32>() as u32;
 
         let mut pairs = Vec::new();
-        // SAFETY: `entry` is properly initialized with `dwSize` set to sizeof(PROCESSENTRY32).
+        // SAFETY: `entry` has `dwSize` initialized to sizeof(PROCESSENTRY32).
         let mut ok = unsafe { Process32First(snapshot, &mut entry) };
         while ok != 0 {
             pairs.push((entry.th32ProcessID, entry.th32ParentProcessID));
             ok = unsafe { Process32Next(snapshot, &mut entry) };
         }
 
-        find_descendants(root_pid, &pairs)
+        find_process_tree(root_pid, &pairs)
+    }
+
+    fn open_descendant_handle(pid: u32) -> Option<HandleGuard> {
+        let full_access =
+            PROCESS_SET_INFORMATION | PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION;
+        // SAFETY: OpenProcess returns null on failure; valid handles are wrapped in HandleGuard.
+        let handle = unsafe { OpenProcess(full_access, 0, pid) };
+        if !handle.is_null() {
+            return Some(HandleGuard(handle));
+        }
+
+        // Fallback for tightly sandboxed WebView2 child processes that deny SET_QUOTA
+        let fallback_access = PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION;
+        let handle = unsafe { OpenProcess(fallback_access, 0, pid) };
+        if !handle.is_null() {
+            return Some(HandleGuard(handle));
+        }
+
+        None
     }
 
     fn apply_eco_qos(handle: HANDLE, enable: bool) {
@@ -106,8 +130,9 @@ mod win {
                 0
             },
         };
+        // Windows 11 Task Manager requires IDLE_PRIORITY_CLASS + EcoQoS to display the green leaf icon
         let priority = if enable {
-            BELOW_NORMAL_PRIORITY_CLASS
+            IDLE_PRIORITY_CLASS
         } else {
             NORMAL_PRIORITY_CLASS
         };
@@ -129,12 +154,9 @@ mod win {
         let current = unsafe { GetCurrentProcess() };
         apply_eco_qos(current, enable);
 
-        for pid in collect_descendant_pids(std::process::id()) {
-            // SAFETY: OpenProcess returns null on failure; valid handles are closed by HandleGuard.
-            let handle = unsafe { OpenProcess(PROCESS_SET_INFORMATION, 0, pid) };
-            if !handle.is_null() {
-                let _guard = HandleGuard(handle);
-                apply_eco_qos(handle, enable);
+        for pid in snapshot_descendant_pids(std::process::id()) {
+            if let Some(guard) = open_descendant_handle(pid) {
+                apply_eco_qos(guard.0, enable);
             }
         }
     }
@@ -145,21 +167,18 @@ mod win {
             EmptyWorkingSet(GetCurrentProcess());
         }
 
-        for pid in collect_descendant_pids(std::process::id()) {
-            // SAFETY: PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA is the required access for EmptyWorkingSet.
-            let handle =
-                unsafe { OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, 0, pid) };
-            if !handle.is_null() {
-                let _guard = HandleGuard(handle);
+        for pid in snapshot_descendant_pids(std::process::id()) {
+            if let Some(guard) = open_descendant_handle(pid) {
+                // SAFETY: `guard.0` is a valid process handle with SET_QUOTA | QUERY_LIMITED_INFORMATION.
                 unsafe {
-                    EmptyWorkingSet(handle);
+                    EmptyWorkingSet(guard.0);
                 }
             }
         }
     }
 }
 
-/// Enable or disable Windows Efficiency Mode (EcoQoS) + process priority throttling.
+/// Enable or disable Windows Efficiency Mode (EcoQoS) + priority throttling across the process tree.
 pub fn set_efficiency_mode(enable: bool) {
     #[cfg(target_os = "windows")]
     win::set_efficiency_mode(enable);
@@ -167,7 +186,7 @@ pub fn set_efficiency_mode(enable: bool) {
     let _ = enable;
 }
 
-/// Trim working set RAM on WaLite and all its WebView2 descendant processes.
+/// Trim working set RAM on WaLite and all its WebView2 child & grandchild processes.
 pub fn trim_memory_working_set() {
     #[cfg(target_os = "windows")]
     win::trim_memory_working_set();
@@ -175,20 +194,21 @@ pub fn trim_memory_working_set() {
 
 #[cfg(test)]
 mod tests {
-    use super::find_descendants;
+    use super::find_process_tree;
 
     #[test]
-    fn collects_multi_level_descendants_without_cycles() {
+    fn collects_recursive_process_tree_without_cycles() {
         let entries = vec![
             (100, 1),   // main walite.exe
-            (200, 100), // webview2 browser
-            (201, 200), // webview2 renderer
-            (202, 200), // webview2 gpu
+            (200, 100), // webview2 browser (child)
+            (201, 200), // webview2 renderer (grandchild)
+            (202, 200), // webview2 gpu (grandchild)
+            (203, 201), // webview2 utility (great-grandchild)
             (300, 1),   // unrelated process
             (100, 202), // hypothetical cycle back to root
         ];
-        let mut descendants = find_descendants(100, &entries);
+        let mut descendants = find_process_tree(100, &entries);
         descendants.sort_unstable();
-        assert_eq!(descendants, vec![200, 201, 202]);
+        assert_eq!(descendants, vec![200, 201, 202, 203]);
     }
 }

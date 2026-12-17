@@ -1,13 +1,17 @@
 <div align="center">
-  <img src="assets/logo.png" alt="WaLite Logo" width="112" height="112" />
+  <img src="assets/logo.png" alt="WaLite Logo" width="108" height="108" />
   <h1>WaLite</h1>
-  <p><strong>Minimalist, ultra-lightweight WhatsApp Desktop client for Windows 11</strong></p>
-  <p>Built with pure <strong>Tauri v2 (Rust)</strong> and native <strong>Microsoft Edge WebView2</strong> — no Electron, no Node.js runtime, no bloat.</p>
+  <p><strong>~3 MB WhatsApp Desktop for Windows 11 — with EcoQoS RAM Trimming, Granular Privacy Blur & Lock Screen.</strong></p>
+
+  <p>
+    <a href="https://github.com/adiljeddiradja/walite/releases/latest">
+      <img src="https://img.shields.io/badge/Download-Windows%2011%20(x64)-00A884?style=for-the-badge&logo=windows11&logoColor=white" alt="Download WaLite" />
+    </a>
+  </p>
 
   <p>
     <img src="https://img.shields.io/badge/Tauri-v2-24C8D8?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" />
     <img src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=black" alt="Rust" />
-    <img src="https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11" />
     <img src="https://img.shields.io/badge/Binary-~3%20MB-00A884?style=flat-square" alt="Binary Size" />
     <img src="https://img.shields.io/badge/License-MIT-262B33?style=flat-square" alt="MIT License" />
   </p>
@@ -15,101 +19,58 @@
 
 ---
 
-## Why WaLite?
+## What Makes WaLite Different
 
-Official desktop chat clients and Electron wrappers routinely consume hundreds of megabytes of RAM and tens of megabytes of disk space just to render a web app. **WaLite** wraps the official `https://web.whatsapp.com` directly using Windows 11's built-in **WebView2** engine and a tiny ~3 MB Rust binary—giving you native desktop integration, aggressive background memory savings, and built-in privacy tools without touching the WhatsApp protocol.
+Most desktop WhatsApp clients bundle a full browser runtime and stay heavy even when idle. **WaLite** is a pure **Rust + Tauri v2** wrapper around Windows 11's built-in **WebView2** engineered for low RAM, desktop ergonomics, and instant screen privacy:
 
-## Features
-
-- **Ultra-Lightweight Footprint (~3 MB binary)** — Compiled with `opt-level = "z"`, LTO, and symbol stripping; zero Node.js or frontend framework overhead.
-- **Windows Efficiency Mode (EcoQoS) & RAM Trimming** — Automatically engages Windows EcoQoS (`ProcessPowerThrottling`), lowers background priority, and trims working-set memory across WaLite and its WebView2 child processes when minimized to the System Tray, then restores full speed the instant you bring it back.
-- **Persistent Session Storage** — Stores WebView2 cookies, `localStorage`, and `IndexedDB` in `%LOCALAPPDATA%\com.walite.desktop\webview` so you never have to re-scan the QR code after restarting.
-- **Native Desktop Integration**
-  - **Close to System Tray** — Clicking `X` hides WaLite to the tray so notifications keep arriving.
-  - **Tray Controls** — Left-click toggles `Show / Hide`; right-click opens `Show / Hide`, `Reload`, and `Quit`.
-  - **Single Instance** — Launching WaLite while it is already running focuses the existing window.
-  - **Window State Persistence** — Remembers your last window size, position, and maximized state.
-  - **External Link Handling** — Links outside `whatsapp.com` / `whatsapp.net` open cleanly in your default Windows browser.
-- **Dark Minimalist UI** — Deep high-contrast dark surfaces (`#0b0d10` / `#111418`), thin minimalist scrollbars, and automatic hiding of promotional download banners.
-- **Built-in Privacy Control & Lock Screen** (accessible from the left navigation rail):
-  - **Granular Hover-to-Reveal Blur** — Independently blur contact/group names, profile pictures, last message previews, chat bubbles, media previews, and the compose input box; hover any item to reveal it temporarily.
-  - **One-Click Mute / Unmute** — Instantly silence WhatsApp Web sounds from the left rail or Privacy Panel.
-  - **Password Lock Screen & Auto-Lock** — Blur-lock the entire window manually or after an idle timeout (default 10 minutes), protected by a locally stored SHA-256 password hash.
+| Feature | What It Does |
+| :--- | :--- |
+| **~3 MB Native Binary** | Zero Electron, zero Node.js runtime. Compiled with `opt-level = "z"`, LTO, and stripped symbols. |
+| **Windows EcoQoS + RAM Trimming** | Minimizing to System Tray automatically enables **Windows Efficiency Mode** (green leaf in Task Manager) and calls `EmptyWorkingSet` recursively across WaLite and all `msedgewebview2.exe` child/grandchild processes—then restores full speed the instant you reopen it. |
+| **Granular Privacy Blur** | Built-in left-rail **Privacy Panel** with hover-to-reveal toggles for names, profile pictures, last message previews, chat bubbles, media, and compose input (`Alt + Z`). |
+| **Password Lock Screen & Auto-Lock** | Blur-lock the entire window instantly (`Alt + X`) or automatically after idle timeout, backed by a local SHA-256 hash. |
+| **One-Click Sound Mute** | Mute/unmute all WhatsApp Web audio & notification chimes straight from the left rail. |
+| **Native Tray & Persistent Session** | Close-to-tray (`X`), single-instance focus, saved window state, and persistent QR login in `%LOCALAPPDATA%\com.walite.desktop\webview`. |
+| **Hardened by Default** | Minimal Tauri capabilities, strict `http`/`https`-only external link opening (blocks `file://`, `javascript:`, `ms-msdt:`, custom URIs), and DevTools disabled in release builds. |
 
 ## Keyboard Shortcuts
 
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
-| `Ctrl + Shift + W` | Global (from any app) | Show / Hide and focus WaLite |
-| `Alt + Z` *(or `Ctrl + Shift + P`)* | Inside WaLite | Toggle **Overall Privacy Blur** |
+| `Ctrl + Shift + W` | Global | Show / Hide and focus WaLite from any app |
+| `Alt + Z` | Inside WaLite | Toggle **Overall Privacy Blur** |
 | `Alt + X` | Inside WaLite | Engage **Lock Screen** immediately |
 | `Esc` | Inside WaLite | Close the Privacy Panel |
 
-## Installation
+## Download & Run
 
-### Download Prebuilt Binary
+1. Go to [**Releases**](https://github.com/adiljeddiradja/walite/releases/latest) and download:
+   - **`WaLite_x.x.x_x64-setup.exe`** / **`.msi`** — standard Windows installer, or
+   - **`WaLite-portable-x64.exe`** — single portable executable, no install needed.
+2. Launch WaLite and scan the WhatsApp Web QR code once. Your session stays logged in across restarts.
 
-1. Download the latest `walite.exe` from the [GitHub Releases](https://github.com/adiljeddiradja/walite/releases) page.
-2. Run `walite.exe` (Windows 11 includes the required WebView2 Runtime out of the box).
-3. Scan the WhatsApp Web QR code once — your session is saved locally.
+> Requires Windows 11 (x64) with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11).
 
-### Build from Source
-
-**Prerequisites:**
-- Windows 11 (x64) with Microsoft Edge WebView2 Runtime
-- [Rust toolchain](https://rustup.rs/) + Visual Studio C++ Build Tools
-- *(Optional, for `.msi` / `.exe` NSIS installers)* Tauri CLI v2: `cargo install tauri-cli --version "^2"`
+## Build from Source
 
 ```powershell
 git clone https://github.com/adiljeddiradja/walite.git
-cd walite
+cd walite/src-tauri
 
-# Run in development mode
-cd src-tauri
+# Development
 cargo run
 
-# Build optimized standalone release binary (~3 MB)
+# Standalone optimized binary (~3 MB)
 cargo build --release
-# Output: src-tauri/target/release/walite.exe
 ```
 
-To build Windows `.msi` and `.exe` (NSIS) installers:
+To package `.msi` and `.exe` (NSIS) installers locally:
 
 ```powershell
+cargo install tauri-cli --version "^2"
 cargo tauri build
 ```
 
-## Project Structure
-
-```text
-walite/
-├── assets/
-│   └── logo.png                  # Repository emblem
-├── doc/
-│   └── prd---walite-desktop.md   # Product Requirements Document
-├── src-tauri/
-│   ├── capabilities/
-│   │   └── default.json          # Tauri v2 capability permissions
-│   ├── icons/                    # Multi-size .ico and .png app icons
-│   ├── src/
-│   │   ├── assets/
-│   │   │   ├── custom.css        # Dark minimalist theme & granular blur rules
-│   │   │   └── inject.js         # Privacy panel, sound mute, lock screen & observer
-│   │   ├── lib.rs                # Tauri setup, tray, hotkey, single-instance & opener
-│   │   ├── main.rs               # Windows entry point
-│   │   └── memory.rs             # Windows EcoQoS & working-set memory trimmer
-│   ├── build.rs                  # Tauri build script with icon change tracking
-│   ├── Cargo.toml                # Rust dependencies & size-optimized release profile
-│   └── tauri.conf.json           # App metadata & Windows bundler configuration
-├── LICENSE
-└── README.md
-```
-
-## Security & Privacy
-
-- **Zero WhatsApp Protocol Modification** — WaLite loads the official `https://web.whatsapp.com` directly with no third-party servers or proxies.
-- **Local-Only Data** — Session storage stays in `%LOCALAPPDATA%\com.walite.desktop\webview`; privacy settings and the SHA-256 lock screen hash stay in browser `localStorage`.
-
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE) — 100% official `web.whatsapp.com` client with zero protocol modification.

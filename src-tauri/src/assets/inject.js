@@ -59,16 +59,14 @@
   let lastActivity = Date.now();
   let panelOpen = false;
   let pwdFormOpen = false;
+  let autoLockTimer = null;
 
-  // Track active HTMLMediaElement & AudioContext instances for instant mute/unmute
-  const trackedMedia = new Set();
+  // Use WeakRef for AudioContext tracking so closed/detached contexts are garbage-collected
   const trackedAudioCtx = new Set();
 
   function installAudioHooks() {
     const origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
-      trackedMedia.add(this);
-      this.addEventListener("ended", () => trackedMedia.delete(this), { once: true });
       if (state.muted) {
         this.muted = true;
       }
@@ -79,7 +77,6 @@
     if (OrigAudioCtx) {
       const origResume = OrigAudioCtx.prototype.resume;
       OrigAudioCtx.prototype.resume = function (...args) {
-        trackedAudioCtx.add(this);
         if (state.muted) {
           return Promise.resolve();
         }
@@ -88,7 +85,11 @@
 
       const WrappedAudioCtx = function (...args) {
         const ctx = new OrigAudioCtx(...args);
-        trackedAudioCtx.add(ctx);
+        const ref = typeof WeakRef !== "undefined" ? new WeakRef(ctx) : { deref: () => ctx };
+        trackedAudioCtx.add(ref);
+        ctx.addEventListener("statechange", () => {
+          if (ctx.state === "closed") trackedAudioCtx.delete(ref);
+        });
         if (state.muted) {
           ctx.suspend().catch(() => {});
         }
@@ -104,10 +105,12 @@
     for (const el of document.querySelectorAll("audio, video")) {
       el.muted = !!state.muted;
     }
-    for (const el of trackedMedia) {
-      el.muted = !!state.muted;
-    }
-    for (const ctx of trackedAudioCtx) {
+    for (const ref of trackedAudioCtx) {
+      const ctx = ref.deref();
+      if (!ctx || ctx.state === "closed") {
+        trackedAudioCtx.delete(ref);
+        continue;
+      }
       if (state.muted) {
         ctx.suspend().catch(() => {});
       } else if (ctx.state === "suspended") {
@@ -148,10 +151,8 @@
     target.appendChild(style);
   }
 
-  function hidePromoBanners(root) {
-    if (!root || !root.querySelectorAll) return;
-
-    const links = root.querySelectorAll('a[href*="whatsapp.com/download"]');
+  function hidePromoBannersOnce() {
+    const links = document.querySelectorAll('a[href*="whatsapp.com/download"]');
     for (const link of links) {
       const banner = link.closest('[role="region"], [role="banner"], aside');
       if (banner && !banner.querySelector("#pane-side, #main")) {
@@ -159,8 +160,7 @@
       }
     }
 
-    // Also catch "Get WhatsApp for Windows" footer button rendered without an <a> link
-    for (const el of root.querySelectorAll('button, [role="button"]')) {
+    for (const el of document.querySelectorAll('button, [role="button"]')) {
       const txt = (el.textContent || "").trim();
       if (txt === "Get WhatsApp for Windows" || txt === "Download WhatsApp") {
         const container = el.parentElement;
@@ -507,7 +507,7 @@
     return overlay;
   }
 
-  function ensureUI() {
+  function injectUIOnce() {
     ensureStyle();
     const root = document.body || document.documentElement;
     if (!root) return;
@@ -525,8 +525,11 @@
   }
 
   function init() {
-    ensureUI();
-    hidePromoBanners(document);
+    injectUIOnce();
+
+    // One-time deferred promo banner sweep after WhatsApp SPA finishes initial mount
+    setTimeout(hidePromoBannersOnce, 2500);
+    setTimeout(hidePromoBannersOnce, 7000);
 
     // Close panel when clicking outside
     document.addEventListener("click", () => {
@@ -537,7 +540,7 @@
       }
     });
 
-    // Track user activity for Auto-Lock
+    // Track user activity for Auto-Lock (passive, lightweight)
     const markActive = () => {
       if (!state.locked) lastActivity = Date.now();
     };
@@ -545,44 +548,24 @@
     window.addEventListener("keydown", markActive, { passive: true });
     window.addEventListener("click", markActive, { passive: true });
 
-    setInterval(() => {
-      if (state.autoLockEnabled && !state.locked && state.passwordHash) {
-        const limitMs = Math.max(1, state.autoLockMinutes) * 60 * 1000;
-        if (Date.now() - lastActivity >= limitMs) {
-          lockScreen();
-        }
-      }
-    }, 5000);
-
-    // Keep style, UI, body classes, mute state, and promo hiding intact across SPA re-renders
-    const observer = new MutationObserver((mutations) => {
-      if (
-        !document.getElementById(STYLE_ID) ||
-        !document.getElementById(DOCK_ID) ||
-        !document.getElementById(PANEL_ID) ||
-        !document.getElementById(LOCK_ID)
-      ) {
-        ensureUI();
-      }
-      if (document.body && state.enabled && !document.body.classList.contains("walite-privacy-on")) {
-        applyBodyClasses();
-      }
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            hidePromoBanners(node);
-            if (state.muted && (node.tagName === "AUDIO" || node.tagName === "VIDEO")) {
-              node.muted = true;
-            }
+    if (!autoLockTimer) {
+      autoLockTimer = setInterval(() => {
+        if (state.autoLockEnabled && !state.locked && state.passwordHash) {
+          const limitMs = Math.max(1, state.autoLockMinutes) * 60 * 1000;
+          if (Date.now() - lastActivity >= limitMs) {
+            lockScreen();
           }
         }
-      }
-    });
+      }, 15000);
+    }
 
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-    });
+    // Lightweight non-subtree observer on <head> only so our <style> tag is never stripped
+    if (document.head) {
+      const headObserver = new MutationObserver(() => {
+        if (!document.getElementById(STYLE_ID)) ensureStyle();
+      });
+      headObserver.observe(document.head, { childList: true });
+    }
   }
 
   // Keyboard shortcuts: Alt+Z (toggle blur), Alt+X (lock screen), Escape (close panel)
